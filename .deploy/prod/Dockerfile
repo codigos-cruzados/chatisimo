@@ -8,7 +8,8 @@ COPY . .
 ARG VERSION=dev
 RUN go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/chatisimo ./cmd/chatisimo
 
-FROM alpine:3.25.0
+FROM alpine:3.25.1
+RUN apk upgrade --no-cache
 LABEL org.opencontainers.image.source="https://github.com/codigos-cruzados/chatisimo"
 COPY --from=build /out/chatisimo /usr/local/bin/chatisimo
 USER 65532:65532
