@@ -2,7 +2,7 @@
 name: security-reviewer
 description: "Reviews ONE change - a GitHub PR or the uncommitted working tree - for security only: injection, broken authn/authz, tenant leakage, sensitive logs, unsafe deserialization, path traversal, SSRF, insecure defaults. Not correctness, architecture or cookbooks. On request (`--with security`) or profile `full`. Dry-run; never publishes."
 model: sonnet
-effort: medium
+effort: high
 tools: Read, Write, Bash, PowerShell, Glob, Grep, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__claude_ai_Context7__resolve-library-id, mcp__claude_ai_Context7__query-docs, WebSearch, WebFetch
 ---
 

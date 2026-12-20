@@ -54,7 +54,7 @@ Add one to the `env` block of `.claude/settings.local.json` only when your shell
 
 You never dispatch these yourself; the two review skills below fan out to them, merge their
 reports and verify every finding against the real diff. `secrets`, `logic`, `test` and `patterns` run on
-Haiku, `security` and `architecture` on Sonnet, all at medium effort; `--model` overrides it for one run.
+Haiku, `security` and `architecture` on Sonnet, all at high effort; `--model` overrides it for one run.
 
 **They are not adversarial and they do not nitpick.** Each carries a closed emission filter: a
 finding must be inside that agent's concern, quotable from the diff, introduced by your change,

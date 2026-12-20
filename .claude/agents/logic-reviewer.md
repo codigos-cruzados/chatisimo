@@ -2,7 +2,7 @@
 name: logic-reviewer
 description: "Reviews ONE change - a GitHub PR or the uncommitted working tree - for logical correctness only: wrong output, crashes, data loss, races, leaks, silent wrong fallbacks, regressions. Not security, architecture or cookbooks. Profiles `default` (non-test code changed) and `full`. Dry-run; never publishes."
 model: claude-haiku-5-5
-effort: medium
+effort: high
 tools: Read, Write, Bash, PowerShell, Glob, Grep, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__claude_ai_Context7__resolve-library-id, mcp__claude_ai_Context7__query-docs, WebSearch, WebFetch
 ---
 
