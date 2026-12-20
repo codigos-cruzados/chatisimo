@@ -9,7 +9,8 @@ COPY . .
 RUN go build -cover -covermode=atomic -coverpkg=./... -o /out/chatisimo ./cmd/chatisimo \
  && go build -o /out/fakediscord ./cmd/fakediscord
 
-FROM alpine:3.25.0 AS fakediscord
+FROM alpine:3.25.1 AS fakediscord
+RUN apk upgrade --no-cache
 COPY --from=build /out/fakediscord /usr/local/bin/fakediscord
 USER 65532:65532
 EXPOSE 10010
@@ -17,6 +18,7 @@ ENTRYPOINT ["/usr/local/bin/fakediscord"]
 CMD ["--listen", "0.0.0.0:10010"]
 
 # Runs as root so it can write coverage files into the bind-mounted /cover on any host.
-FROM alpine:3.25.0 AS chatisimo-cover
+FROM alpine:3.25.1 AS chatisimo-cover
+RUN apk upgrade --no-cache
 COPY --from=build /out/chatisimo /usr/local/bin/chatisimo
 ENTRYPOINT ["/usr/local/bin/chatisimo"]
