@@ -1,0 +1,7 @@
+# Keep per-worktree setup to mise only; lefthook install writes to shared git
+# hooks (run once per clone per AGENTS.md) and .env holds local secrets.
+scripts:
+  setup: |
+    mise trust
+    mise install
+setupAgentStartupPolicy: wait-for-setup
