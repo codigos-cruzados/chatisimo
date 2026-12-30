@@ -22,14 +22,14 @@ const VERBS = [
   "help",
 ];
 
-test("the composer offers the five top-level commands in a server and hides guild-only config commands in DM", async ({
+test("the composer offers the seven top-level commands in a server and hides guild-only config commands in DM", async ({
   world,
 }) => {
   const { page } = world;
   const input = page.getByTestId("slash-input");
 
   await input.fill("/");
-  await expect.poll(() => suggestedPaths(page)).toEqual(["/capitime-config", "/chatisimo", "/ge", "/uc", "/uc-config"]);
+  await expect.poll(() => suggestedPaths(page)).toEqual(["/capitime-config", "/chatisimo", "/copucha", "/copucha-config", "/ge", "/uc", "/uc-config"]);
 
   await input.fill("/capitime-config ");
   await expect

@@ -197,7 +197,7 @@ func awaitReady(ctx context.Context, b *backend, p *process) error {
 	for _, command := range b.fake.Commands() {
 		names[command.Name] = true
 	}
-	for _, want := range []string{"capitime-config", "chatisimo", "ge", "uc", "uc-config"} {
+	for _, want := range []string{"capitime-config", "chatisimo", "copucha", "copucha-config", "ge", "uc", "uc-config"} {
 		if !names[want] {
 			problems = append(problems, fmt.Errorf("command tree /%s is not registered", want))
 		}

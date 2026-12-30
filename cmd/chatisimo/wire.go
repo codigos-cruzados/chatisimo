@@ -13,6 +13,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/codigos-cruzados/chatisimo/internal/capitime"
+	"github.com/codigos-cruzados/chatisimo/internal/copuchento"
 	"github.com/codigos-cruzados/chatisimo/internal/discord"
 	"github.com/codigos-cruzados/chatisimo/internal/giftexchange"
 	"github.com/codigos-cruzados/chatisimo/internal/platform/config"
@@ -45,7 +46,12 @@ func migrationSources() ([]db.Source, error) {
 		return nil, fmt.Errorf("migration sources: %w", err)
 	}
 
-	sources := []db.Source{platform, exchanges, ucCalendar, capiTime, jobs.NewMigrationSource()}
+	copuchentoSource, err := copuchento.MigrationSource()
+	if err != nil {
+		return nil, fmt.Errorf("migration sources: %w", err)
+	}
+
+	sources := []db.Source{platform, exchanges, ucCalendar, capiTime, copuchentoSource, jobs.NewMigrationSource()}
 
 	return sources, nil
 }
@@ -133,6 +139,7 @@ type server struct {
 	pool       *pgxpool.Pool
 	notifier   *discord.Notifier
 	uc         *uccalendar.Service
+	copuchento *copuchento.Service
 	runner     *jobs.Runner
 	isRunnerUp bool
 	adapter    *discord.Adapter
@@ -275,6 +282,11 @@ func (s *server) openStorage(ctx context.Context, env config.Env) (runtimeSettin
 		return runtimeSettings{}, err
 	}
 
+	err = copuchento.ValidateSettings(ctx, store)
+	if err != nil {
+		return runtimeSettings{}, fmt.Errorf("read settings: %w", err)
+	}
+
 	out := runtimeSettings{
 		store:   store,
 		discord: discord.Settings{Token: token, APIBaseURL: baseURL, Store: store},
@@ -404,6 +416,31 @@ func (s *server) construct(settings runtimeSettings) error {
 		return fmt.Errorf("create capitime: %w", err)
 	}
 
+	// One answer both classifies the news and jokes about it, so it is less creative than the banter.
+	const copuchentoTemperature = 0.5
+
+	copuchentoCfg := settings.llm
+	copuchentoCfg.Temperature = copuchentoTemperature
+
+	copuchentoLLM, err := llm.New(copuchentoCfg)
+	if err != nil {
+		return fmt.Errorf("create copuchento llm client: %w", err)
+	}
+
+	gossip, err := copuchento.New(copuchento.Deps{
+		Pool:     s.pool,
+		Settings: settings.store,
+		Clock:    systemClock{},
+		Sender:   notifier,
+		Model:    copuchentoLLM,
+		Logger:   s.logger,
+	})
+	if err != nil {
+		return fmt.Errorf("create copuchento: %w", err)
+	}
+
+	s.copuchento = gossip
+
 	exchanges, err := giftexchange.New(giftexchange.Deps{
 		Pool:      s.pool,
 		Scheduler: scheduler,
@@ -437,6 +474,7 @@ func (s *server) construct(settings runtimeSettings) error {
 	}
 
 	adapter.SetCapiTime(capi)
+	adapter.SetCopuchento(gossip)
 	adapter.SetVersion(version)
 
 	s.adapter = adapter
@@ -444,9 +482,9 @@ func (s *server) construct(settings runtimeSettings) error {
 	return nil
 }
 
-// serveGateway performs the initial UC schedule sync, opens the Gateway and runs the UC
-// background worker until ctx ends or the Gateway fails to open. A failure counts as a runtime
-// failure; the end of ctx is the clean stop.
+// serveGateway performs the initial UC schedule sync, opens the Gateway and runs the UC and
+// copuchento background workers until ctx ends or the Gateway fails to open. A failure counts as a
+// runtime failure; the end of ctx is the clean stop.
 func (s *server) serveGateway(ctx context.Context) error {
 	if !s.syncInitialUCSchedule(ctx) {
 		return nil
@@ -459,6 +497,9 @@ func (s *server) serveGateway(ctx context.Context) error {
 	})
 	group.Go(func() error {
 		return s.uc.Run(groupCtx)
+	})
+	group.Go(func() error {
+		return s.copuchento.Run(groupCtx)
 	})
 
 	err := group.Wait()
