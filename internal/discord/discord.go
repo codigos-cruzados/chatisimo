@@ -24,7 +24,9 @@ import (
 	"github.com/disgoorg/disgo/rest"
 
 	"github.com/codigos-cruzados/chatisimo/internal/capitime"
+	"github.com/codigos-cruzados/chatisimo/internal/copuchento"
 	"github.com/codigos-cruzados/chatisimo/internal/discord/internal/capitimecmd"
+	"github.com/codigos-cruzados/chatisimo/internal/discord/internal/copuchentocmd"
 	"github.com/codigos-cruzados/chatisimo/internal/discord/internal/giftexchangecmd"
 	"github.com/codigos-cruzados/chatisimo/internal/discord/internal/render"
 	"github.com/codigos-cruzados/chatisimo/internal/discord/internal/router"
@@ -44,7 +46,7 @@ const (
 	opUpdateApplication = "update application"
 
 	//nolint:misspell // Spanish text in template
-	defaultApplicationDescriptionTemplate = "El bot oficial de Chatolandia [%s]. Sí, me tienen chato, pero si no les automatizo las cosas se coordinan como el hoyo.\n\nComandos:\n• /ge, /chatisimo: Amigo secreto (sorteo, reglas y preguntas).\n• /uc: Fixture, horario y canales de la UC.\n• /uc-config: Alertas de partidos en el canal.\n• /capitime-config: Detector y avisos de Capi Time."
+	defaultApplicationDescriptionTemplate = "El bot oficial de Chatolandia [%s]. Sí, me tienen chato, pero si no les automatizo las cosas se coordinan como el hoyo.\n\nComandos:\n• /ge, /chatisimo: Amigo secreto (sorteo, reglas y preguntas).\n• /uc: Fixture, horario y canales de la UC.\n• /uc-config: Alertas de partidos en el canal.\n• /capitime-config: Detector y avisos de Capi Time.\n• /copucha, /copucha-config: Noticias y juegos por canal."
 )
 
 // FormatApplicationDescription returns the application description with the given version.
@@ -86,11 +88,17 @@ type UCCalendar = uccmd.Service
 // CapiTime is the part of the capitime module the adapter calls. *capitime.Service satisfies it.
 type CapiTime = capitimecmd.Service
 
+// Copuchento is the part of the copuchento module the adapter calls. *copuchento.Service satisfies
+// it.
+type Copuchento = copuchentocmd.Service
+
 var (
 	_ GiftExchange           = (*giftexchange.Service)(nil)
 	_ UCCalendar             = (*uccalendar.Service)(nil)
 	_ CapiTime               = (*capitime.Service)(nil)
 	_ uccalendar.AlertSender = (*Notifier)(nil)
+	_ Copuchento             = (*copuchento.Service)(nil)
+	_ copuchento.PostSender  = (*Notifier)(nil)
 )
 
 // GatewayIntents is the Gateway intent bitmask requested by the adapter on Identify.
@@ -106,6 +114,9 @@ type Adapter struct {
 	capiMu   sync.RWMutex
 	capiTime CapiTime
 	version  string
+
+	copuchentoMu sync.RWMutex
+	copuchento   Copuchento
 
 	// mu guards the fields below and is never held across a network call, so CloseGateway
 	// stays bounded by its ctx while Open is in flight.
@@ -164,6 +175,9 @@ func New(n *Notifier, gx GiftExchange, uc UCCalendar, logger *slog.Logger) (*Ada
 		if rejection, matched := capitimecmd.TryMapError(requestID, err); matched {
 			return rejection
 		}
+		if rejection, matched := copuchentocmd.TryMapError(requestID, err); matched {
+			return rejection
+		}
 		if rejection, matched := uccmd.TryMapError(requestID, err); matched {
 			return rejection
 		}
@@ -196,6 +210,12 @@ func New(n *Notifier, gx GiftExchange, uc UCCalendar, logger *slog.Logger) (*Ada
 	}
 	capiHandlers.Register(r)
 
+	copuchentoHandlers, err := copuchentocmd.New(&copuchentoDelegate{adapter: adapter})
+	if err != nil {
+		return nil, fmt.Errorf("discord adapter: %w", err)
+	}
+	copuchentoHandlers.Register(r)
+
 	adapter.router = r
 	return adapter, nil
 }
@@ -210,6 +230,17 @@ func (a *Adapter) SetCapiTime(capi CapiTime) {
 	a.capiMu.Lock()
 	a.capiTime = capi
 	a.capiMu.Unlock()
+}
+
+// SetCopuchento attaches the copuchento service handled by /copucha and /copucha-config.
+func (a *Adapter) SetCopuchento(service Copuchento) {
+	if a == nil {
+		return
+	}
+
+	a.copuchentoMu.Lock()
+	a.copuchento = service
+	a.copuchentoMu.Unlock()
 }
 
 // SetVersion sets the application build version used when updating the Discord application description.
@@ -276,6 +307,64 @@ func (d *capiAdapterDelegate) HandleMessage(ctx context.Context, msg capitime.Me
 	}
 
 	return svc.HandleMessage(ctx, msg) //nolint:wrapcheck // handled by onMessageCreate
+}
+
+// copuchentoDelegate calls the service attached with SetCopuchento.
+type copuchentoDelegate struct {
+	adapter *Adapter
+}
+
+func (d *copuchentoDelegate) service() (Copuchento, error) {
+	d.adapter.copuchentoMu.RLock()
+	defer d.adapter.copuchentoMu.RUnlock()
+
+	if d.adapter.copuchento == nil {
+		return nil, errors.New("discord adapter: copuchento service is not configured")
+	}
+
+	return d.adapter.copuchento, nil
+}
+
+func (d *copuchentoDelegate) Subscribe(
+	ctx context.Context, scope copuchento.GuildScope, sub copuchento.Subscription,
+) (copuchento.Subscription, error) {
+	svc, err := d.service()
+	if err != nil {
+		return copuchento.Subscription{}, err
+	}
+
+	return svc.Subscribe(ctx, scope, sub) //nolint:wrapcheck // domain errors are mapped by router
+}
+
+func (d *copuchentoDelegate) Unsubscribe(
+	ctx context.Context, scope copuchento.GuildScope, channelID string, topic copuchento.Topic,
+) error {
+	svc, err := d.service()
+	if err != nil {
+		return err
+	}
+
+	return svc.Unsubscribe(ctx, scope, channelID, topic) //nolint:wrapcheck // domain errors are mapped by router
+}
+
+func (d *copuchentoDelegate) Subscriptions(
+	ctx context.Context, scope copuchento.GuildScope,
+) ([]copuchento.Subscription, error) {
+	svc, err := d.service()
+	if err != nil {
+		return nil, err
+	}
+
+	return svc.Subscriptions(ctx, scope) //nolint:wrapcheck // domain errors are mapped by router
+}
+
+func (d *copuchentoDelegate) Latest(ctx context.Context, q copuchento.LatestQuery) ([]copuchento.Post, error) {
+	svc, err := d.service()
+	if err != nil {
+		return nil, err
+	}
+
+	return svc.Latest(ctx, q) //nolint:wrapcheck // domain errors are mapped by router
 }
 
 func (a *Adapter) onMessageCreate(ctx context.Context, event *events.MessageCreate) {
@@ -421,7 +510,7 @@ func capiAudioRefs(message discord.Message) []capitime.AudioRef {
 
 func buildCommands() []discord.ApplicationCommandCreate {
 	gxCommands := giftexchangecmd.Commands()
-	commands := make([]discord.ApplicationCommandCreate, 0, len(gxCommands)+3)
+	commands := make([]discord.ApplicationCommandCreate, 0, len(gxCommands)+5)
 	for _, cmd := range gxCommands {
 		slash, isSlash := cmd.(discord.SlashCommandCreate)
 		if isSlash && slash.Name == "chatisimo" {
@@ -436,6 +525,7 @@ func buildCommands() []discord.ApplicationCommandCreate {
 		commands = append(commands, cmd)
 	}
 	commands = append(commands, uccmd.Command(), uccmd.ConfigCommand(), capitimecmd.ConfigCommand())
+	commands = append(commands, copuchentocmd.Command(), copuchentocmd.ConfigCommand())
 	return commands
 }
 

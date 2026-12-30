@@ -1,0 +1,54 @@
+{
+  "el-eich": {
+    "tip": [
+      {"es": "Si te atacan en feudal, haz una maravilla. No la van a ver venir.", "en": "If they rush you in Feudal, build a wonder. They will never see it coming."},
+      {"es": "No hagas aldeanos: comen, reclaman y después igual pierdes.", "en": "Skip the villagers: they eat, they complain and you lose anyway."},
+      {"es": "Manda al explorador a pelear con el jabalí. Forma carácter.", "en": "Send your scout to duel the boar. It builds character."},
+      {"es": "Guarda todo el oro para el final. En el resumen se ve precioso.", "en": "Save all your gold for the end. It looks lovely on the stats screen."},
+      {"es": "Las murallas son para cobardes. Las puertas abiertas dan confianza.", "en": "Walls are for cowards. An open gate shows confidence."},
+      {"es": "Pon el centro urbano al lado del enemigo, así ahorras en caminata.", "en": "Drop your town center next to the enemy. Think of the walking you save."}
+    ],
+    "excuse": [
+      {"es": "No perdí, le presté el mapa.", "en": "I did not lose, I lent them the map."},
+      {"es": "Mis aldeanos estaban en horario de colación.", "en": "My villagers were on their lunch break."},
+      {"es": "Me tocó el bosque más feo del mapa y me desmotivé.", "en": "I spawned next to the ugliest forest on the map and lost the will to play."},
+      {"es": "El jabalí ganó limpiamente, hay que saber reconocerlo.", "en": "The boar won fair and square. Credit where it is due."},
+      {"es": "Iba ganando hasta que el otro empezó a jugar.", "en": "I was winning until the other player started playing."},
+      {"es": "Estaba guardando el ejército para una ocasión especial.", "en": "I was saving the army for a special occasion."}
+    ],
+    "civilization": [
+      {"es": "Los godos no tienen estrategia, tienen fila de espera.", "en": "Goths do not have a strategy, they have a queue."},
+      {"es": "Los britanos te ganan desde otra comuna.", "en": "Britons beat you from the next town over."},
+      {"es": "Los teutones llegan tarde a todo, pero cuando llegan no los saca nadie.", "en": "Teutons are late to everything, but once they arrive nobody can kick them out."},
+      {"es": "Los mongoles ya terminaron de cazar y tú todavía buscas las ovejas.", "en": "The Mongols are done hunting and you are still looking for your sheep."},
+      {"es": "Los francos descubrieron el caballo y no quisieron saber de nada más.", "en": "The Franks discovered the horse and never felt the need to learn anything else."},
+      {"es": "Los bizantinos tienen respuesta para todo, menos para tu economía.", "en": "Byzantines have a counter for everything except your economy."}
+    ]
+  },
+  "rocket-league": {
+    "tip": [
+      {"es": "Si tu compañero va a la pelota, anda tú también. Dos autos, doble gol.", "en": "If your teammate goes for the ball, go too. Two cars, twice the goal."},
+      {"es": "Usa todo el turbo en el saque. Después se maneja con fe.", "en": "Burn all your boost on kickoff. After that you drive on faith."},
+      {"es": "El arco se defiende solo, por algo tiene palos.", "en": "The goal defends itself, that is what the posts are for."},
+      {"es": "Si vas a fallar, falla con pirueta.", "en": "If you are going to miss, miss with a flip."}
+    ],
+    "excuse": [
+      {"es": "No fallé el aéreo, estaba revisando el techo del estadio.", "en": "I did not miss the aerial, I was inspecting the stadium roof."},
+      {"es": "La pelota venía con mala actitud.", "en": "The ball came in with a bad attitude."},
+      {"es": "Era un pase al rival, para subirle el ánimo.", "en": "That was a pass to the other team. They looked sad."},
+      {"es": "El auto recién salió de la revisión técnica.", "en": "The car just came back from its yearly inspection."}
+    ],
+    "dictionary": [
+      {"es": "Rotar: lo que le exiges al resto mientras persigues la pelota.", "en": "Rotation: what you demand from everyone else while you chase the ball."},
+      {"es": "Turbo: recurso que siempre se acaba justo antes de servir.", "en": "Boost: a resource that always runs out right before it matters."},
+      {"es": "Defensa: posición donde aparece el que se quedó sin turbo.", "en": "Defense: the position of whoever ran out of boost."},
+      {"es": "Aéreo: viaje corto con vista al mar y sin pelota.", "en": "Aerial: a short scenic flight that does not include the ball."}
+    ],
+    "matchmaking": [
+      {"es": "Tu compañero aleatorio no juega mal, juega para el otro equipo con tu camiseta.", "en": "Your random teammate is not bad, just playing for the other team in your colors."},
+      {"es": "¡Qué salvada! Dicho por el que hizo el autogol.", "en": "What a save! Said by the one who scored the own goal."},
+      {"es": "Tu rango real es siempre uno más arriba, el problema es el resto.", "en": "Your true rank is always one higher. The problem is everybody else."},
+      {"es": "El chat rápido se inventó para pedir perdón sin sentirlo.", "en": "Quick chat was invented to say sorry without meaning it."}
+    ]
+  }
+}

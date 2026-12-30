@@ -11,6 +11,7 @@ import (
 	"go.uber.org/goleak"
 
 	"github.com/codigos-cruzados/chatisimo/internal/capitime"
+	"github.com/codigos-cruzados/chatisimo/internal/copuchento"
 	"github.com/codigos-cruzados/chatisimo/internal/giftexchange"
 	"github.com/codigos-cruzados/chatisimo/internal/platform/config"
 	"github.com/codigos-cruzados/chatisimo/internal/platform/db"
@@ -96,5 +97,10 @@ func migrationSources() ([]db.Source, error) {
 		return nil, fmt.Errorf("capitime source: %w", err)
 	}
 
-	return []db.Source{platformSource, giftexchangeSource, uccalendarSource, capitimeSource, jobs.NewMigrationSource()}, nil
+	copuchentoSource, err := copuchento.MigrationSource()
+	if err != nil {
+		return nil, fmt.Errorf("copuchento source: %w", err)
+	}
+
+	return []db.Source{platformSource, giftexchangeSource, uccalendarSource, capitimeSource, copuchentoSource, jobs.NewMigrationSource()}, nil
 }

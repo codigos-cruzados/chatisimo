@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/codigos-cruzados/chatisimo/internal/capitime"
+	"github.com/codigos-cruzados/chatisimo/internal/copuchento"
 	"github.com/codigos-cruzados/chatisimo/internal/discord"
 	"github.com/codigos-cruzados/chatisimo/internal/platform/config"
 	"github.com/codigos-cruzados/chatisimo/internal/platform/llm"
@@ -227,9 +228,66 @@ func settingKeys() []config.Key {
 			Validate: validateCapiContextMessages,
 			Doc:      "Capi Time earlier messages of the target user read with each new one (0-10)",
 		},
+		{
+			Name:     copuchento.SettingAgeJokeTime,
+			Default:  copuchento.DefaultAgeJokeTime,
+			Validate: validateWith(copuchento.ParseClockTime),
+			Doc:      "El Copuchento daily Age of Empires joke time (HH:MM Santiago)",
+		},
+		{
+			Name:     copuchento.SettingDailyMax,
+			Default:  copuchento.DefaultDailyMax,
+			Validate: validateWith(copuchento.ParseDailyMax),
+			Doc:      "El Copuchento posts per topic, channel and day, daily joke included (1-50)",
+		},
+		{
+			Name:     copuchento.SettingDealMinDiscount,
+			Default:  copuchento.DefaultDealMinDiscount,
+			Validate: validateWith(copuchento.ParseDealMinDiscount),
+			Doc:      "El Copuchento minimum deal discount percent (1-99)",
+		},
+		{
+			Name:      copuchento.SettingJokePrompt,
+			Multiline: true,
+			Default:   copuchento.DefaultJokePrompt,
+			Validate:  validateWith(copuchento.ParseJokePrompt),
+			Doc:       "Vertex AI El Copuchento joke style system prompt",
+		},
+		{
+			Name:     copuchento.SettingPollInterval,
+			Default:  copuchento.DefaultPollInterval,
+			Validate: validateWith(copuchento.ParsePollInterval),
+			Doc:      "El Copuchento time between requests to a source (5m to 24h)",
+		},
+		{
+			Name:     copuchento.SettingQuietHours,
+			Default:  copuchento.DefaultQuietHours,
+			Validate: validateWith(copuchento.ParseQuietHours),
+			Doc:      "El Copuchento hours without posts (HH:MM-HH:MM Santiago)",
+		},
+		{
+			Name:     copuchento.SettingRocketLeagueJokeTime,
+			Default:  copuchento.DefaultRocketLeagueJokeTime,
+			Validate: validateWith(copuchento.ParseClockTime),
+			Doc:      "El Copuchento daily Rocket League joke time (HH:MM Santiago)",
+		},
+		{
+			Name:     copuchento.SettingYouTubeAPIKey,
+			Secret:   true,
+			Validate: validateDiscordToken,
+			Doc:      "YouTube Data API key for the El Copuchento viral videos topic (optional)",
+		},
 	}
 
 	return keys
+}
+
+// validateWith adapts a parser whose errors never carry the value to a setting validator.
+func validateWith[T any](parse func(string) (T, error)) func(string, config.Environment) error {
+	return func(value string, _ config.Environment) error {
+		_, err := parse(value)
+		return err
+	}
 }
 
 // findSettingKey returns the registered key called name.

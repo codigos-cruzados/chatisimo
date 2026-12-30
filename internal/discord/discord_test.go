@@ -79,8 +79,8 @@ func TestOpenRegistersBothTreesAndAsksForTheGuildsIntentOnly(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	if !slices.Equal(names, []string{"capitime-config", "chatisimo", "ge", "uc", "uc-config"}) {
-		t.Errorf("registered commands = %v, want capitime-config, chatisimo, ge, uc and uc-config", names)
+	if !slices.Equal(names, []string{"capitime-config", "chatisimo", "copucha", "copucha-config", "ge", "uc", "uc-config"}) {
+		t.Errorf("registered commands = %v, want capitime-config, chatisimo, copucha, copucha-config, ge, uc and uc-config", names)
 	}
 
 	wantDesc := appdiscord.FormatApplicationDescription("dev")
@@ -111,7 +111,7 @@ func TestFormatApplicationDescription(t *testing.T) {
 			if len([]rune(got)) > 400 {
 				t.Errorf("description length = %d runes, want <= 400", len([]rune(got)))
 			}
-			for _, root := range []string{"/ge", "/chatisimo", "/uc", "/uc-config", "/capitime-config"} {
+			for _, root := range []string{"/ge", "/chatisimo", "/uc", "/uc-config", "/capitime-config", "/copucha", "/copucha-config"} {
 				if !strings.Contains(got, root) {
 					t.Errorf("description does not mention root command %s", root)
 				}

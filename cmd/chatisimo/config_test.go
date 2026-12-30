@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"github.com/codigos-cruzados/chatisimo/internal/copuchento"
 )
 
 func TestConfigSetStoresASecretWithoutEchoingIt(t *testing.T) {
@@ -233,6 +235,15 @@ func TestConfigListFormat(t *testing.T) {
 		"capitime.easter_egg_percent\tplain\t" + defaultCapiEasterEggPercent + " (default)\tCapi Time on-time easter-egg probability percent (0-100)\n" +
 		"capitime.easter_egg_prompt\tplain\t" + esc(defaultCapiEasterEggPrompt) + " (default)\tVertex AI Capi Time on-time miracle easter-egg prompt\n"
 
+	copuchentoBlock := "copuchento.age_joke_time\tplain\t20:00 (default)\tEl Copuchento daily Age of Empires joke time (HH:MM Santiago)\n" +
+		"copuchento.daily_max\tplain\t5 (default)\tEl Copuchento posts per topic, channel and day, daily joke included (1-50)\n" +
+		"copuchento.deal_min_discount\tplain\t75 (default)\tEl Copuchento minimum deal discount percent (1-99)\n" +
+		"copuchento.joke_prompt\tplain\t" + esc(copuchento.DefaultJokePrompt) + " (default)\tVertex AI El Copuchento joke style system prompt\n" +
+		"copuchento.poll_interval\tplain\t30m (default)\tEl Copuchento time between requests to a source (5m to 24h)\n" +
+		"copuchento.quiet_hours\tplain\t23:00-09:00 (default)\tEl Copuchento hours without posts (HH:MM-HH:MM Santiago)\n" +
+		"copuchento.rocket_league_joke_time\tplain\t21:00 (default)\tEl Copuchento daily Rocket League joke time (HH:MM Santiago)\n" +
+		"copuchento.youtube_api_key\tsecret\t(unset)\tYouTube Data API key for the El Copuchento viral videos topic (optional)\n"
+
 	ucTail := "uc.api_base_url\tplain\t" + defaultUCAPIBaseURL + " (default)\tESPN soccer API base URL\n" +
 		"uc.banter_prompt\tplain\t" + esc(defaultUCBanterPrompt) + " (default)\tVertex AI UC Chilean banter system prompt\n" +
 		"uc.friday_alert_time\tplain\t" + defaultUCFridayAlertTime + " (default)\tFriday UC weekend summary time (HH:MM Santiago)\n" +
@@ -245,7 +256,7 @@ func TestConfigListFormat(t *testing.T) {
 		"uc.template.report.en_us\tplain\t" + esc(defaultUCReportTemplateENUS) + " (default)\tUC schedule report Discord message template (en-US)\n" +
 		"uc.template.report.es_cl\tplain\t" + esc(defaultUCReportTemplateESCL) + " (default)\tUC schedule report Discord message template (es-CL)\n"
 
-	wantBefore := capiHead +
+	wantBefore := capiHead + copuchentoBlock +
 		"discord.api_base_url\tplain\t" + defaultDiscordAPIBaseURL + " (default)\tDiscord REST base URL\n" +
 		"discord.token\tsecret\t(unset)\tDiscord bot token\n" +
 		"llm.api_key\tsecret\t(unset)\tVertex AI API key\n" +
@@ -264,7 +275,7 @@ func TestConfigListFormat(t *testing.T) {
 
 	after := invoke(t, env, strings.NewReader(""), "config", "list")
 
-	wantAfter := capiHead +
+	wantAfter := capiHead + copuchentoBlock +
 		"discord.api_base_url\tplain\thttp://127.0.0.1:10010/api/v10\tDiscord REST base URL\n" +
 		"discord.token\tsecret\t(unset)\tDiscord bot token\n" +
 		"llm.api_key\tsecret\t(unset)\tVertex AI API key\n" +

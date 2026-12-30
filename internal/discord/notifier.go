@@ -2,6 +2,7 @@ package discord
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -17,6 +18,8 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 
+	"github.com/codigos-cruzados/chatisimo/internal/copuchento"
+	"github.com/codigos-cruzados/chatisimo/internal/discord/internal/copuchentocmd"
 	"github.com/codigos-cruzados/chatisimo/internal/discord/internal/giftexchangecmd"
 	"github.com/codigos-cruzados/chatisimo/internal/discord/internal/render"
 	"github.com/codigos-cruzados/chatisimo/internal/discord/internal/uccmd"
@@ -30,9 +33,9 @@ const (
 	opSendMessage = "send message"
 )
 
-// Notifier delivers giftexchange notifications as Discord direct messages and proactive
-// uccalendar alerts to configured Discord channels. It implements giftexchange.Notifier and
-// uccalendar.AlertSender and is safe for concurrent use.
+// Notifier delivers giftexchange notifications as Discord direct messages, and proactive uccalendar
+// alerts and copuchento posts to configured Discord channels. It implements giftexchange.Notifier,
+// uccalendar.AlertSender and copuchento.PostSender and is safe for concurrent use.
 type Notifier struct {
 	rest        rest.Rest
 	caches      cache.Caches
@@ -173,6 +176,36 @@ func (n *Notifier) SendUCAlert(ctx context.Context, channelID string, alert ucca
 	}
 
 	n.logger.DebugContext(ctx, "uc alert sent", slog.String("kind", string(alert.Kind)))
+	return nil
+}
+
+// SendCopucha posts a copuchento post to channelID and pings nobody. The nonce deduplicates a retry
+// inside Discord's window. Errors carry only the topic and the reduced Discord status and code or
+// operation, and match copuchento.ErrUndeliverable when a retry cannot work.
+func (n *Notifier) SendCopucha(ctx context.Context, channelID string, post copuchento.Post) error {
+	chID, err := snowflake.Parse(channelID)
+	if err != nil || chID == 0 {
+		return fmt.Errorf("send copucha: invalid channel snowflake: %w", copuchento.ErrUndeliverable)
+	}
+
+	// Discord takes a nonce of at most 25 characters.
+	const nonceBytes = 16
+	sum := sha256.Sum256([]byte(channelID + "\x00" + post.ID))
+	nonce := base64.RawURLEncoding.EncodeToString(sum[:nonceBytes])
+
+	noMentions := render.NoMentions()
+	message := discord.NewMessageCreate().
+		WithContent(copuchentocmd.RenderPost(post)).
+		WithNonce(nonce).
+		WithEnforceNonce(true)
+	message.AllowedMentions = &noMentions
+
+	_, err = n.rest.CreateMessage(chID, message, rest.WithCtx(ctx))
+	if err != nil {
+		return fmt.Errorf("send copucha %s: %w", post.Topic, reduceRESTError(opSendMessage, err))
+	}
+
+	n.logger.DebugContext(ctx, "copucha sent", slog.String("topic", string(post.Topic)))
 	return nil
 }
 

@@ -2,7 +2,9 @@ package discord
 
 import (
 	"fmt"
+	"net/http"
 
+	"github.com/codigos-cruzados/chatisimo/internal/copuchento"
 	"github.com/codigos-cruzados/chatisimo/internal/giftexchange"
 )
 
@@ -27,8 +29,14 @@ func (e deliveryError) Error() string {
 }
 
 // Is makes a delivery error match giftexchange.ErrUndeliverable when the code says the person
-// can never be reached.
+// can never be reached, and copuchento.ErrUndeliverable when the status says that sending the same
+// post again cannot work.
 func (e deliveryError) Is(target error) bool {
+	if target == copuchento.ErrUndeliverable {
+		isRefused := e.Status == http.StatusBadRequest || e.Status == http.StatusForbidden || e.Status == http.StatusNotFound
+		return isRefused
+	}
+
 	isUndeliverable := e.Code == codeCannotSendToUser || e.Code == codeNoMutualGuild
 	return target == giftexchange.ErrUndeliverable && isUndeliverable
 }
